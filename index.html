@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Arc Bonus FP Calculator</title>
+<style>
+body {margin:10px;font-family:sans-serif;}
+.big {font-size:36px;}
+.inputField {width:100%;box-sizing:border-box;padding:4px;}
+.panelTitle {font-weight:bold;margin-bottom:4px;}
+.resultLabel {font-size:36px;margin:10px 0;}
+#requiredLabel {color:#299580;}
+#rewardLabel {color:#449331;}
+#notesArea {width:100%;height:400px;font-family:monospace;font-size:14px;}
+.highlight {background:#FFF7B2 !important;}
+.rightPanel {width:400px;min-width:400px;margin-left:10px;}
+.subtractField {font-size:20px;width:100%;box-sizing:border-box;padding:4px;}
+.borderBox {border:1px solid #888;padding:8px;margin-top:10px;}
+.subtractGrid {display:grid;grid-template-columns:1fr auto 1fr auto;gap:6px;align-items:center;}
+#advanceBtn {font-size:24px;padding:6px 12px;margin-top:15px;width:100%;}
+</style>
+</head>
+<body>
+
+<div style="display:flex;flex-direction:row;gap:10px;">
+
+<div style="flex:1;">
+    <div id="inputPanel" style="display:grid;grid-template-columns:auto auto;gap:5px;">
+        <label>Arc bonus:</label>
+        <input id="bonusField" class="inputField big" type="text" placeholder="Arc bonus (e.g. 1.9)">
+        <label>Total left:</label>
+        <input id="pointsLeftField" class="inputField big" type="text" placeholder="Total left">
+        <label>Enemy below:</label>
+        <input id="enemyField" class="inputField big" type="text" placeholder="Spot below yours">
+    </div>
+
+    <button id="advanceBtn">Advance</button>
+
+    <div style="margin-top:20px;">
+        <div id="requiredLabel" class="resultLabel">Required FP: ---</div>
+        <div id="rewardLabel" class="resultLabel">Minimum Spot Reward: ---</div>
+    </div>
+</div>
+
+<div class="rightPanel">
+    <div class="borderBox">
+        <div class="panelTitle">Notes</div>
+        <textarea id="notesArea">
+Observatory, Temple of Relics 39-60
+Statue of Zeus 37-62
+Lighthouse of Alexandria 36-63
+Cathedral of Aachen 37-62
+Castel del Monte 39-59
+Alcatraz, Chateau Frontenac 27-61
+Cape Canaveral 32-69
+Truce Tower 30-73
+The Arc 29-73
+Arctic Orangery 37-61
+Blue Galaxy 38-59
+Space Carrier 39-59
+        </textarea>
+    </div>
+
+    <div class="borderBox">
+        <div class="panelTitle">Quick Subtract</div>
+        <div class="subtractGrid">
+            <input id="subA" class="subtractField" type="text">
+            <div style="text-align:center;font-size:20px;">-</div>
+            <input id="subB" class="subtractField" type="text">
+            <div id="subResult" style="font-size:20px;text-align:left;">= ---</div>
+        </div>
+    </div>
+</div>
+
+</div>
+
+<script>
+// ELEMENTS
+const bonusField = document.getElementById("bonusField");
+const pointsLeftField = document.getElementById("pointsLeftField");
+const enemyField = document.getElementById("enemyField");
+const requiredLabel = document.getElementById("requiredLabel");
+const rewardLabel = document.getElementById("rewardLabel");
+const subA = document.getElementById("subA");
+const subB = document.getElementById("subB");
+const subResult = document.getElementById("subResult");
+const advanceBtn = document.getElementById("advanceBtn");
+
+// CALCULATION
+function calculate() {
+    try {
+        const bonus = parseFloat(bonusField.value);
+        const pointsLeft = parseInt(pointsLeftField.value);
+        const enemy = parseInt(enemyField.value);
+        const required = Math.ceil(pointsLeft/2 + enemy/2);
+        const reward = Math.ceil(required / bonus);
+        requiredLabel.textContent = "Required FP: " + required;
+        rewardLabel.textContent = "Minimum Spot Reward: " + reward;
+    } catch(e){}
+}
+
+// HIGHLIGHT
+[bonusField, pointsLeftField, enemyField, subA, subB].forEach(f=>{
+    f.addEventListener("focus",()=>lastFocusedField = f);
+    f.addEventListener("focus",()=>f.classList.add("highlight"));
+    f.addEventListener("blur",()=>f.classList.remove("highlight"));
+});
+enemyField.addEventListener("focus",()=>setTimeout(()=>enemyField.select(),0));
+
+// TRACK LAST FOCUSED FIELD
+let lastFocusedField = bonusField;
+let bonusPassed = false;
+
+// SUBTRACT RESULT
+function updateSubtractResult() {
+    const a=parseInt(subA.value), b=parseInt(subB.value);
+    subResult.textContent = (Number.isFinite(a)&&Number.isFinite(b))? "= "+(a-b) : "= ---";
+}
+subA.addEventListener("keyup", updateSubtractResult);
+subB.addEventListener("keyup", updateSubtractResult);
+
+// ENTER triggers advance
+[bonusField, pointsLeftField, enemyField, subA, subB].forEach(f=>{
+    f.addEventListener("keydown", e=>{if(e.key==="Enter") advance();});
+});
+
+// ADVANCE FUNCTION
+function advance() {
+    const active = lastFocusedField; // use last focused field, not button
+
+    if(!bonusPassed && active===bonusField){
+        pointsLeftField.focus();
+        bonusPassed = true;
+    } else if(active===pointsLeftField){
+        enemyField.focus();
+        setTimeout(()=>enemyField.select(),0);
+        calculate();
+    } else if(active===enemyField){
+        pointsLeftField.focus();
+        setTimeout(()=>pointsLeftField.select(),0);
+        calculate();
+    } else if(active===subA){
+        subB.focus();
+    } else if(active===subB){
+        enemyField.focus();
+        pointsLeftField.value = subResult.textContent.substring(2);
+    }
+    // do nothing if the lastFocusedField is invalid (like the button)
+}
+
+// BUTTON
+advanceBtn.addEventListener("click", advance);
+
+</script>
+
+</body>
+</html>
